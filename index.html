@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b25">
+<meta name="description" content="Persönliches Gym- und Cardio-Trainingstagebuch">
+<link rel="manifest" href="manifest.webmanifest">
+<title>GymTrack</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#1a2620;--line:#34453a;--muted:#aab8ae;--accent:#65c18c;--text:#f4f7f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:auto;padding:18px 14px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.brand{font-size:27px;font-weight:850;letter-spacing:-1px}.sub,.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.metric strong{display:block;font-size:25px;margin-top:3px}.tabs{display:flex;gap:6px;overflow:auto;margin:15px 0}.tabs button{white-space:nowrap}.tab[aria-selected=true]{background:#244a35;border-color:var(--accent)}
+button,input,select,textarea{font:inherit}button{border:1px solid var(--line);background:#26352c;color:var(--text);padding:11px 14px;border-radius:10px;font-weight:650;cursor:pointer}.primary{background:var(--accent);border-color:var(--accent);color:#102117}.full{width:100%}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#111b15;color:var(--text)}textarea{resize:vertical}.section{display:none}.section.active{display:block}.stack{display:grid;gap:12px}.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.pill{font-size:11px;color:#b8e9ca;background:#234332;padding:3px 8px;border-radius:99px}.hidden{display:none!important}video{width:100%;border-radius:12px;background:#000;max-height:300px;object-fit:cover}.notice{font-size:12px;color:var(--muted);line-height:1.5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}.title{font-weight:750;margin-bottom:8px}.empty{color:var(--muted);font-size:14px;padding:12px 0}
+@media(min-width:600px){main{padding:28px}.brand{font-size:32px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><div class="sub">DEIN PERSÖNLICHES TRAININGSTAGEBUCH</div><div class="brand">GYMTRACK <span style="color:var(--accent)">●</span></div></div><div class="sub" style="text-align:right">70 kg<br>175 cm · 46 J.</div></header>
+<div class="grid">
+ <div class="metric"><span class="sub">Einheiten</span><strong id="count">0</strong></div>
+ <div class="metric"><span class="sub">Kalorien*</span><strong id="kcal">0</strong></div>
+ <div class="metric"><span class="sub">Minuten</span><strong id="minutes">0</strong></div>
+</div>
+<nav class="tabs">
+ <button class="tab" data-tab="home" aria-selected="true">Übersicht</button>
+ <button class="tab" data-tab="scan" aria-selected="false">QR scannen</button>
+ <button class="tab" data-tab="add" aria-selected="false">Eintragen</button>
+ <button class="tab" data-tab="history" aria-selected="false">Verlauf</button>
+ <button class="tab" data-tab="settings" aria-selected="false">Profil & Backup</button>
+</nav>
+<section id="home" class="section active stack">
+ <div class="panel"><div class="title">Training starten</div><div class="muted">Scanne den Code am Gerät oder erfasse deine Einheit manuell.</div><div class="actions"><button class="primary" data-goto="scan">▦ QR scannen</button><button data-goto="add">＋ Eintragen</button></div></div>
+ <div class="panel"><div class="title">Letzte Einheiten</div><div id="recent" class="empty">Noch keine Einheiten gespeichert.</div></div>
+ <p class="notice">* Kalorien sind Näherungswerte, keine medizinische Messung. Die Berechnung verwendet dein Körpergewicht und MET-Schätzwerte.</p>
+</section>
+<section id="scan" class="section stack">
+ <div class="panel">
+  <div class="title">QR-Code am Gerät scannen</div>
+  <p class="muted">Erlaube den Kamerazugriff. Unbekannte QR-Codes kannst du anschließend einem Gerätetyp zuordnen.</p>
+  <video id="video" playsinline muted class="hidden"></video>
+  <div id="scanStatus" class="muted" style="margin:9px 0">Kamera noch nicht gestartet.</div>
+  <div class="actions"><button id="startScan" class="primary">Kamera starten</button><button id="stopScan" class="hidden">Stoppen</button></div>
+  <label>Oder QR-Inhalt manuell eingeben</label><input id="manualCode" placeholder="Geräte-ID oder QR-URL">
+  <button id="useCode" class="full" style="margin-top:8px">Code übernehmen</button>
+ </div>
+ <div class="panel"><div class="title">Bekannte Geräte</div><div id="devices" class="empty">Noch keine Geräte zugeordnet.</div></div>
+</section>
+<section id="add" class="section stack">
+ <div class="panel">
+  <div class="title" id="formTitle">Training eintragen</div>
+  <form id="workoutForm">
+   <label>Trainingsart</label><select id="type"><option value="strength">Krafttraining</option><option value="cardio">Cardio</option></select>
+   <label>Gerät / Übung</label><input id="exercise" required placeholder="z. B. Beinpresse oder Laufband">
+   <label>Datum</label><input id="date" type="date" required>
+   <div id="strengthFields">
+    <div class="row"><div><label>Sätze</label><input id="sets" type="number" min="1" max="50" value="3"></div><div><label>Wiederholungen</label><input id="reps" type="number" min="1" max="200" value="12"></div><div><label>Gewicht (kg)</label><input id="weight" type="number" min="0" step=".5" value="20"></div></div>
+    <label>Intensität</label><select id="strengthMet"><option value="3.5">Moderat</option><option value="5">Intensiv</option><option value="6">Sehr intensiv</option></select>
+    <label>Dauer in Minuten (optional; sonst Schätzung)</label><input id="strengthDuration" type="number" min="1" placeholder="z. B. 12">
+   </div>
+   <div id="cardioFields" class="hidden">
+    <label>Dauer in Minuten</label><input id="cardioDuration" type="number" min="1" placeholder="30">
+    <label>Distanz (km, optional)</label><input id="distance" type="number" min="0" step=".01">
+    <label>Intensität</label><select id="cardioMet"><option value="3.5">Leicht</option><option value="5">Moderat</option><option value="7">Mittel bis intensiv</option><option value="9">Intensiv</option><option value="11">Sehr intensiv</option></select>
+   </div>
+   <label>Notizen (optional)</label><textarea id="notes" rows="2"></textarea>
+   <button class="primary full" type="submit" style="margin-top:15px">Training speichern</button>
+  </form>
+ </div>
+</section>
+<section id="history" class="section stack">
+ <div class="panel"><div class="title">Dein Trainingsverlauf</div><div id="historyList" class="empty">Noch keine Trainingsdaten.</div></div>
+</section>
+<section id="settings" class="section stack">
+ <div class="panel">
+  <div class="title">Dein Profil</div>
+  <div class="row"><div><label>Körpergewicht (kg)</label><input id="profileWeight" type="number" min="30" max="300" value="70"></div><div><label>Körpergröße (cm)</label><input id="profileHeight" type="number" min="100" max="230" value="175"></div><div><label>Alter</label><input id="profileAge" type="number" min="16" max="100" value="46"></div></div>
+  <button id="saveProfile" class="primary full" style="margin-top:12px">Profil speichern</button>
+ </div>
+ <div class="panel">
+  <div class="title">Backup deiner Trainingsdaten</div>
+  <p class="muted">Exportiere eine Sicherung als JSON-Datei. Du kannst sie später auf diesem oder einem anderen Gerät wiederherstellen.</p>
+  <div class="actions"><button id="exportBackup" class="primary">Backup exportieren</button><button id="importBackup">Backup importieren</button></div>
+  <input id="backupFile" type="file" accept=".json,application/json" class="hidden">
+  <p id="backupStatus" class="notice" aria-live="polite"></p>
+ </div>
+ <div class="panel">
+  <div class="title">Datenspeicherung</div>
+  <p class="notice">Deine Daten werden in der lokalen Browser-Datenbank (IndexedDB) auf diesem Gerät gespeichert. Sie werden nicht automatisch in eine Cloud übertragen. Lösche Browserdaten nicht, ohne vorher ein Backup zu exportieren.</p>
+ </div>
+</section>
+<footer class="notice" style="margin-top:14px">GymTrack · Lokale Speicherung auf deinem Gerät · Kalorienwerte sind Schätzungen.</footer>
+</main>
+<script>
+const DB='gymtrack-db', STORE='workouts', META='meta'; let db,records=[],devices={},profile={weight:70,height:175,age:46},pendingCode='',stream=null,detector=null,scanRAF=null,scanning=false;
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+function openDB(){return new Promise((resolve,reject)=>{let req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(META))d.createObjectStore(META,{keyPath:'key'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
+function allRecords(){return new Promise((resolve,reject)=>{let r=tx(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function getMeta(key){return new Promise(resolve=>{let r=tx(META).get(key);r.onsuccess=()=>resolve(r.result?.value);r.onerror=()=>resolve(null)})}
+function put(store,obj){return new Promise((resolve,reject)=>{let r=tx(store,'readwrite').put(obj);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error)})}
+function del(id){return new Promise((resolve,reject)=>{let r=tx(STORE,'readwrite').delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function calc(met,min){return Math.round(met*3.5*profile.weight/200*min)}
+function go(tab){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===tab)));if(tab!=='scan')stopScan();render()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+function dateFormat(d){return new Date(d+'T12:00:00').toLocaleDateString('de-DE')}
+async function render(){
+ records=await allRecords();let sorted=[...records].sort((a,b)=>b.date.localeCompare(a.date));
+ $('count').textContent=records.length;$('kcal').textContent=records.reduce((a,r)=>a+r.kcal,0).toLocaleString('de-DE');$('minutes').textContent=records.reduce((a,r)=>a+r.duration,0).toLocaleString('de-DE');
+ const line=r=>`<div class="item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.exercise)}</b><b>${r.kcal} kcal</b></div><div class="muted">${dateFormat(r.date)} · ${r.type==='strength'?'Kraft':'Cardio'} · ${r.duration} Min.</div>${r.type==='strength'?`<div class="muted">${r.sets} Sätze × ${r.reps} Wdh. × ${r.weight} kg</div>`:`<div class="muted">${r.distance||'–'} km</div>`}<button data-del="${r.id}" style="margin-top:7px;padding:6px 9px;font-size:12px">Löschen</button></div>`;
+ $('recent').innerHTML=sorted.slice(0,5).map(line).join('')||'<div class="empty">Noch keine Einheiten gespeichert.</div>';
+ $('historyList').innerHTML=sorted.map(line).join('')||'<div class="empty">Noch keine Trainingsdaten.</div>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Training wirklich löschen?')){await del(b.dataset.del);await render()}});
+ $('devices').innerHTML=Object.entries(devices).map(([code,d])=>`<div class="item"><b>${esc(d.name)}</b><div class="muted">${esc(d.type)} · ${esc(code)}</div></div>`).join('')||'<div class="empty">Noch keine Geräte zugeordnet.</div>';
+}
+function setType(){let s=$('type').value==='strength';$('strengthFields').classList.toggle('hidden',!s);$('cardioFields').classList.toggle('hidden',s);$('sets').required=s;$('reps').required=s;$('cardioDuration').required=!s}
+$('type').onchange=setType;
+function codeToDevice(raw){
+ pendingCode=raw.trim();let known=devices[pendingCode];let label=pendingCode;
+ try{let u=new URL(label);label=u.searchParams.get('device')||u.searchParams.get('id')||u.pathname.split('/').filter(Boolean).pop()||label}catch{}
+ $('exercise').value=known?.name||label.slice(0,100);$('type').value=known?.type||'strength';setType();$('formTitle').textContent=known?'Gerät erkannt: '+known.name:'Neues Gerät zuordnen';$('date').value=today();go('add');
+}
+async function scanFrame(){if(!scanning||!stream)return;try{let codes=await detector.detect($('video'));if(codes.length){stopScan();codeToDevice(codes[0].rawValue);return}}catch(e){}scanRAF=requestAnimationFrame(scanFrame)}
+async function startScan(){
+ if(!navigator.mediaDevices?.getUserMedia){$('scanStatus').textContent='Kamerazugriff nicht verfügbar. Verwende die manuelle Codeeingabe.';return}
+ if(!('BarcodeDetector'in window)){$('scanStatus').textContent='QR-Scanner wird von diesem Browser nicht unterstützt. Nutze Chrome aktuell oder gib den Code manuell ein.';return}
+ try{let fmts=await BarcodeDetector.getSupportedFormats();if(!fmts.includes('qr_code'))throw Error();detector=new BarcodeDetector({formats:['qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;$('video').classList.remove('hidden');await $('video').play();scanning=true;$('startScan').classList.add('hidden');$('stopScan').classList.remove('hidden');$('scanStatus').textContent='Suche QR-Code …';scanFrame()}catch(e){stopScan();$('scanStatus').textContent='Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen oder Code manuell eingeben.'}
+}
+function stopScan(){scanning=false;if(scanRAF)cancelAnimationFrame(scanRAF);scanRAF=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').pause();$('video').srcObject=null;$('video').classList.add('hidden');$('startScan').classList.remove('hidden');$('stopScan').classList.add('hidden')}
+$('startScan').onclick=startScan;$('stopScan').onclick=stopScan;$('useCode').onclick=()=>{if($('manualCode').value.trim())codeToDevice($('manualCode').value)};
+$('workoutForm').onsubmit=async e=>{
+ e.preventDefault();let strength=$('type').value==='strength',duration=strength?(Number($('strengthDuration').value)||Math.max(1,Math.round(Number($('sets').value)*2.5))):Number($('cardioDuration').value),met=strength?Number($('strengthMet').value):Number($('cardioMet').value);
+ let r={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),date:$('date').value||today(),type:$('type').value,exercise:$('exercise').value.trim(),duration,kcal:calc(met,duration),notes:$('notes').value,code:pendingCode};
+ if(strength){r.sets=Number($('sets').value);r.reps=Number($('reps').value);r.weight=Number($('weight').value);if(pendingCode)devices[pendingCode]={name:r.exercise,type:'strength'}}
+ else{r.distance=Number($('distance').value)||0;if(pendingCode)devices[pendingCode]={name:r.exercise,type:'cardio'}}
+ await put(STORE,r);await put(META,{key:'devices',value:devices});pendingCode='';e.target.reset();$('date').value=today();$('type').value='strength';setType();$('formTitle').textContent='Training eintragen';await render();go('home');
+};
+$('saveProfile').onclick=async()=>{profile={weight:Number($('profileWeight').value)||70,height:Number($('profileHeight').value)||175,age:Number($('profileAge').value)||46};await put(META,{key:'profile',value:profile});$('backupStatus').textContent='Profil gespeichert. Künftige Kalorienberechnungen verwenden das neue Gewicht.'};
+$('exportBackup').onclick=async()=>{let data={version:1,profile,devices,records:await allRecords()};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gymtrack-backup.json';a.click();URL.revokeObjectURL(a.href);$('backupStatus').textContent='Backup erstellt.'};
+$('importBackup').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data.records))throw Error();if(!confirm('Backup importieren? Vorhandene Einträge mit gleicher ID werden überschrieben.'))return;for(let r of data.records)await put(STORE,r);if(data.profile){profile=data.profile;await put(META,{key:'profile',value:profile})}if(data.devices){devices=data.devices;await put(META,{key:'devices',value:devices})}$('backupStatus').textContent='Backup importiert.';await render()}catch(err){$('backupStatus').textContent='Datei konnte nicht als GymTrack-Backup gelesen werden.'}e.target.value=''};
+async function init(){db=await openDB();profile=await getMeta('profile')||profile;devices=await getMeta('devices')||{};$('profileWeight').value=profile.weight;$('profileHeight').value=profile.height;$('profileAge').value=profile.age;$('date').value=today();setType();await render()}
+init().catch(e=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px">Die lokale Datenbank konnte nicht gestartet werden. Bitte verwende einen aktuellen Browser.</p>')});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

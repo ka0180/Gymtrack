@@ -1,0 +1,18 @@
+GYMTRACK – Android-Web-App
+
+ENTHALTEN
+- index.html: vollständige App
+- manifest.webmanifest: Installationsinformationen
+- sw.js: Offline-Caching nach dem ersten Laden
+- icon-192.png / icon-512.png: App-Symbole
+
+INSTALLATION AUF ANDROID
+1. Den Inhalt dieses ZIP-Archivs auf einen HTTPS-Webhost hochladen (z.B. einen eigenen Webspace oder einen statischen Hostingdienst).
+2. Die HTTPS-Adresse der index.html in Google Chrome auf Android öffnen.
+3. Im Chrome-Menü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen.
+4. Kamerazugriff erlauben. QR-Scanning benötigt HTTPS und einen kompatiblen aktuellen Browser.
+
+WICHTIG
+Dieses ZIP ist ein bereitstellbares App-Paket, aber noch keine öffentlich gehostete Website. Ich kann aus dieser Sitzung heraus keinen externen Webspace in deinem Namen veröffentlichen.
+Trainingsdaten liegen lokal in IndexedDB im Browserprofil. Sie werden nicht automatisch synchronisiert. Regelmäßig über „Profil & Backup“ exportieren.
+Kalorien sind MET-basierte Näherungswerte. Krafttrainingsdauer wird ohne manuelle Dauer aus den Sätzen grob geschätzt.
