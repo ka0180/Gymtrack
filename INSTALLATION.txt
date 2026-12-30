@@ -16,3 +16,4 @@ WICHTIG
 Dieses ZIP ist ein bereitstellbares App-Paket, aber noch keine öffentlich gehostete Website. Ich kann aus dieser Sitzung heraus keinen externen Webspace in deinem Namen veröffentlichen.
 Trainingsdaten liegen lokal in IndexedDB im Browserprofil. Sie werden nicht automatisch synchronisiert. Regelmäßig über „Profil & Backup“ exportieren.
 Kalorien sind MET-basierte Näherungswerte. Krafttrainingsdauer wird ohne manuelle Dauer aus den Sätzen grob geschätzt.
+GitHub Pages Test
